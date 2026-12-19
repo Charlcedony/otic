@@ -1123,6 +1123,11 @@ html[dir=rtl] #bChipB svg{transform:scaleX(-1)}
 .ck-warn{background:#FFF4E5;border:1px solid #F5C27A;color:#7A4100;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin:4px 0 12px;text-align:start}
 #ckBar{transition:width .4s ease}
 </style>
+<style>
+/* ===== patch31: white space under the stats card ===== */
+.stats{padding-bottom:48px;background:#fff}
+@media (max-width:640px){.stats{padding-bottom:32px}}
+</style>
 </head>
 <body>
 <dialog class="ov" id="ovDlg" aria-labelledby="ovH"><div class="ov-bar"><h2 class="ov-h" id="ovH"></h2><button type="button" class="ov-x" id="ovX" aria-label="Close" data-taria="sdClose"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="ov-body" id="ovBody"></div></dialog>
