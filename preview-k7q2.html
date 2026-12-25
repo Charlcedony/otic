@@ -2807,12 +2807,12 @@ function tryInMake(C,st,sp,col,size,a){const k=a.k,v=a.v,h=tryH(v),hk=h*k,cic=sp
   y.globalCompositeOperation="destination-out";for(const p of ears)tryInSoft(y,[p],"#000",.03*S);g.globalCompositeOperation="source-over";g.globalAlpha=cn;g.drawImage(sk,0,0);g.globalAlpha=1}
  g.globalCompositeOperation="source-over";return true}
 /* draws an in-ear aid at this ear. The layer is made again only when something it depends on has changed by enough to be seen */
-function tryInEar(ctx,cw,s,sp,e,o,off,alpha){const all=TRY.ic||(TRY.ic={}),C=all[s.id]||(all[s.id]={}),cm=s.cm,h=tryH(s.v),G=tryCan(e,h),lv=o.lum[s.id],key=o.style+"|"+o.col+"|"+o.size;
+function tryInEar(ctx,cw,s,sp,e,o,off,alpha,d){const all=TRY.ic||(TRY.ic={}),C=all[s.id]||(all[s.id]={}),cm=s.cm,h=tryH(s.v),G=tryCan(e,h),lv=o.lum[s.id],key=o.style+"|"+o.col+"|"+o.size;
  const a={cm,v:Math.max(0,Math.min(1,s.v)),k:e.k,ox:off[0],oy:off[1],tx:e.tx,ty:e.ty,nx:e.nx,ny:e.ny,a0:e.a0,a1:e.a1,tb:e.tb,bl:e.bl,sr:e.sr,sg:e.sg,sb:e.sb,bw:e.bw,L:Math.max(.38,Math.min(1,lv))},b=C.a;
  let same=b&&C.key===key&&Math.abs(cm/b.cm-1)<.07;if(same)for(const q in TRY_ICT)if(Math.abs(a[q]-b[q])>TRY_ICT[q]){same=false;break}
  if(!same){if(!tryInMake(C,o.style,sp,sp.col?o.col:0,o.size,a))return;C.key=key;C.a=a}
  const fx=-s.uy*s.fwd*cm,fy=s.ux*s.fwd*cm,ux=s.ux*cm,uy=s.uy*cm,X=s.x+fx*G[0]+ux*G[1]+fx*C.f+ux*C.u,Y=s.y+fy*G[0]+uy*G[1]+fy*C.f+uy*C.u,m=o.mirror?-1:1;
- ctx.save();ctx.setTransform(m*fx/C.S,fy/C.S,-m*ux/C.S,-uy/C.S,o.mirror?cw-X:X,Y);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;ctx.drawImage(C.cv,0,0);ctx.restore();return C.none}
+ ctx.save();ctx.setTransform(m*fx/C.S,fy/C.S,-m*ux/C.S,-uy/C.S,(o.mirror?cw-X:X)-(d?d[0]:0),Y-(d?d[1]:0));ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;ctx.drawImage(C.cv,0,0);ctx.restore();return C.none}
 /* how much each value may drift before the layer is made again */
 const TRY_ICT={tb:.02,v:.02,k:.01,ox:.004,oy:.004,tx:.015,ty:.015,nx:.015,ny:.015,a0:.02,a1:.02,bl:.05,sr:6,sg:6,sb:6,bw:.004,L:.03};
 function tryPeeking(){const n=performance.now();for(const k in TRY.pk)if(n-TRY.pk[k].t<2000)return 1;return 0}
@@ -2861,9 +2861,13 @@ function tryDevices(ctx,cw,sides,o){/* o: {style,col,size,hold,lum,ear,mirror,li
      g.globalCompositeOperation="destination-out";g.globalAlpha=1-.55*pk;g.setTransform(1,0,0,1,0,0);g.drawImage(mk,0,0,W,W,0,0,W,W);base();g.globalAlpha=1;g.globalCompositeOperation="source-over"}
     const cn=trySS(.1,.35,v),line=(w,c)=>{g.lineWidth=Math.max(.8,w*cm);g.strokeStyle=c;g.stroke()};
     if(sp.hook){/* BTE: a clear earmould that fills the bowl of the ear (the same outline as the in-the-ear shell), fed by the sound tube */
-     const F=TRY_SP.ITE,mo=F.cut.map(q=>C(-.5-(q[0]-F.cx)*.0073,.3-(q[1]-F.cy)*.0073)),n0=mo.length,mid=i=>[(mo[i%n0][0]+mo[(i+1)%n0][0])/2,(mo[i%n0][1]+mo[(i+1)%n0][1])/2],m0=mid(n0-1),ga=C(-.2,1.1),gb=C(-.8,-.5),gr=g.createLinearGradient(ga[0],ga[1],gb[0],gb[1]);
-     gr.addColorStop(0,col(255,252,248,.5));gr.addColorStop(.55,col(242,230,218,.34));gr.addColorStop(1,col(216,198,182,.5));g.globalAlpha=cn;g.beginPath();g.moveTo(m0[0],m0[1]);for(let i=0;i<n0;i++){const q=mid(i);g.quadraticCurveTo(mo[i][0],mo[i][1],q[0],q[1])}g.fillStyle=gr;g.fill();g.lineWidth=Math.max(.6,.03*cm);g.strokeStyle=col(110,92,82,.45);g.stroke();
-     const s0=C(-.3,.95),s1=C(-.62,.9),s2=C(-.86,.55);g.strokeStyle="rgba(255,255,255,"+(.6*L)+")";g.lineWidth=Math.max(.7,.045*cm);g.beginPath();g.moveTo(s0[0],s0[1]);g.quadraticCurveTo(s1[0],s1[1],s2[0],s2[1]);g.stroke();g.globalAlpha=1;tragus();
+     {const mc=TRY.mc||(TRY.mc=document.createElement("canvas"));if(mc.width<W||mc.height<W){mc.width=mc.height=W}const q=mc.getContext("2d");q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation="source-over";q.clearRect(0,0,mc.width,mc.height);
+      tryInEar(q,cw,s,TRY_SP.ITE,e,Object.assign({},o,{style:"ITE",col:0}),off,1,[x0,y0]);q.setTransform(1,0,0,1,0,0);
+      /* keep the fitted outline, swap the dark shell for clear acrylic: skin shows through, lighter at the top */
+      const ga=C(-.2,1.1),gb=C(-.9,-.5),tx=p=>[(o.mirror?cw-p[0]:p[0])-x0,p[1]-y0],a1=tx(ga),b1=tx(gb),gr=q.createLinearGradient(a1[0],a1[1],b1[0],b1[1]);gr.addColorStop(0,col(252,247,240,.66));gr.addColorStop(.55,col(236,220,205,.5));gr.addColorStop(1,col(206,184,166,.62));
+      q.globalCompositeOperation="source-in";q.fillStyle=gr;q.fillRect(0,0,W,W);q.globalCompositeOperation="source-over";
+      g.setTransform(1,0,0,1,0,0);g.globalAlpha=cn;g.shadowColor="rgba(70,48,36,.5)";g.shadowBlur=Math.max(1.5,.07*cm);g.drawImage(mc,0,0,W,W,0,0,W,W);g.shadowColor="rgba(0,0,0,0)";g.shadowBlur=0;base();
+      const s0=C(-.42,.86),s1=C(-.68,.8),s2=C(-.86,.52);g.strokeStyle="rgba(255,255,255,"+(.55*L)+")";g.lineWidth=Math.max(.7,.04*cm);g.beginPath();g.moveTo(s0[0],s0[1]);g.quadraticCurveTo(s1[0],s1[1],s2[0],s2[1]);g.stroke();g.globalAlpha=1}
      /* the short metal neck on top of the body, the clear hook over the top of the ear, then the tube down the front edge of the ear into the mould */
      const z0=I(sp.noz[0]),z1=I(sp.noz[1]);g.globalAlpha=body;g.lineCap="butt";g.beginPath();g.moveTo(z0[0],z0[1]);g.lineTo(z1[0],z1[1]);line(.3*o.size,col(92,96,104,1));g.beginPath();g.moveTo(z0[0],z0[1]);g.lineTo(z1[0],z1[1]);line(.1*o.size,col(176,180,188,.9));g.lineCap="round";g.globalAlpha=1;
      const Hk=sp.hook.map(I),t=Hk[3],c1=[t[0]+(t[0]-Hk[2][0])*.45,t[1]+(t[1]-Hk[2][1])*.45],pts=bez(Hk[0],Hk[1],Hk[2],t,10).concat(bez(t,c1,C(.2,1.35),C(-.25,.75),14).slice(1)),n=pts.length,ea=[],eb=[],hl=[];
