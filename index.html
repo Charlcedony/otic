@@ -1804,7 +1804,7 @@ const TRY_FI=[1,4,6,10,33,133,152,234,263,362,454,61,291,199,168,127,356,93,323,
 const TRY_CAN=[0,-1.13,7.48,0,-0.46,7.59,0,2.47,5.79,0,8.26,4.48,-4.45,2.66,3.17,-1.86,2.59,3.76,0,-9.4,4.26,-7.66,0.67,-2.44,4.45,2.66,3.17,1.86,2.59,3.76,7.66,0.67,-2.44,-2.46,-4.34,4.28,2.46,-4.34,4.28,0,-7.94,5.18,0,3.27,5.24,-7.74,2.36,-2.01,7.74,2.36,-2.01,-7.54,-1.05,-2.43,7.54,-1.05,-2.43,-6.72,-4.79,-1.75,6.72,-4.79,-1.75,-5.94,-6.22,-0.63,5.94,-6.22,-0.63,-1.89,8.24,4.27,1.89,8.24,4.27,-3.52,8.01,3.73,3.52,8.01,3.73,0,6.55,5.03,0,4.89,5.39,0,-2.09,6.06];
 const TRY={lm:null,loading:null,stream:null,facing:"user",raf:0,state:"intro",style:"RIC",col:0,fit:(()=>{try{return JSON.parse(localStorage.getItem("oticFit"))||{}}catch(e){return{}}})(),fitted:false,size:1,hold:false,img:{},dev:{},sil:{},shot:null,live:null,flt:null,lost:0,ts:0,lum:{R:1,L:1},fr:0,hint:"",cams:0,drawn:[],drag:null,logo:null};
 function tryEl(id){return document.getElementById(id)}
-function tryImg(k){if(!TRY.img[k]){const i=new Image();i.decoding="async";i.src=`assets/starkey-${k.toLowerCase()}.webp`;TRY.img[k]=i}return TRY.img[k]}
+function tryImg(k){if(!TRY.img[k]){const i=new Image();i.decoding="async";i.src=`/assets/starkey-${k.toLowerCase()}.webp`;TRY.img[k]=i}return TRY.img[k]}
 function tryDev(k,c){const key=k+c;if(TRY.dev[key])return TRY.dev[key];const i=tryImg(k);if(!i.complete||!i.naturalWidth)return null;const cv=document.createElement("canvas");cv.width=cv.height=480;const x=cv.getContext("2d");x.drawImage(i,0,0,480,480);if(c&&TRY_COL[c]){x.globalCompositeOperation="multiply";x.fillStyle=TRY_COL[c];x.fillRect(0,0,480,480);x.globalCompositeOperation="destination-in";x.drawImage(i,0,0,480,480)}TRY.dev[key]=cv;if(!TRY.sil[k]){const s=document.createElement("canvas");s.width=s.height=480;const y=s.getContext("2d");y.drawImage(i,0,0,480,480);y.globalCompositeOperation="source-in";y.fillStyle="#000";y.fillRect(0,0,480,480);TRY.sil[k]=s}return cv}
 function trySet(st){TRY.state=st;tryEl("tryStage").dataset.state=st;tryEl("tryAfter").hidden=st!=="shot";tryEl("tryRetake").hidden=st!=="shot";tryEl("tryCv").style.touchAction=st==="shot"||st==="live"?"none":"";if(st!=="live")tryHint("")}
 function tryHint(s){if(TRY.hint===s)return;TRY.hint=s;const h=tryEl("tryHint");h.textContent=s;h.hidden=!s}
@@ -2034,7 +2034,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#mnav,#burger"))clos
 <script>
 (function(){const d=$("#styDlg");let from=null;
  window.openSty=(k,el)=>{const T=I[L],s=T.styles.find(x=>x[0]===k),inf=T.styInfo[k];if(!s||!inf)return;from=el||null;d.dataset.k=k;
-  $("#sdImg").src=`assets/starkey-${k.toLowerCase()}.webp`;
+  $("#sdImg").src=`/assets/starkey-${k.toLowerCase()}.webp`;
   $("#sdH").innerHTML=L==="ar"?s[1]:k;$("#sdSub").innerHTML=L==="ar"?`<span dir="ltr">${k}</span>`:s[1];
   $("#sdVis").textContent=s[2];$("#sdAbout").textContent=inf[0];$("#sdFor").textContent=inf[1];
   $("#sdPts").innerHTML=inf[2].map(p=>`<li><span class="tick" aria-hidden="true"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg></span>${p}</li>`).join("");
@@ -2105,5 +2105,8 @@ let raf=0;function spy(){raf=0;const line=innerHeight*.35;let on="";ids.forEach(
 addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(spy)},{passive:true});spy();
 })();
 </script>
+<script>(function(){var d=document,p=function(v){(window.dataLayer=window.dataLayer||[]).push({event:v,page_path:location.pathname})};
+d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var u=a.getAttribute("href")||"";if(/wa\.me/.test(u))p("whatsapp_click");else if(/^tel:/.test(u))p("call_click");else if(/google\.com\/maps/.test(u))p("directions_click")},true);
+d.addEventListener("submit",function(e){var b=e.target.closest(".book");if(b)setTimeout(function(){if(b.classList.contains("done"))p("booking_request")},400)},true)})();</script>
 </body>
 </html>
