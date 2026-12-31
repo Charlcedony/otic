@@ -3273,6 +3273,7 @@ let raf=0;function spy(){raf=0;const line=innerHeight*.35;let on="";ids.forEach(
 addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(spy)},{passive:true});spy();
 })();
 </script>
+<script defer src="/assets/booking.js"></script>
 <script>(function(){var d=document,p=function(v){window.dataLayer=window.dataLayer||[];(window.gtag||function(){dataLayer.push(arguments)})("event",v)};
 d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var u=a.getAttribute("href")||"";if(/wa\.me/.test(u))p("whatsapp_click");else if(/^tel:/.test(u))p("call_click");else if(/google\.com\/maps/.test(u))p("directions_click")},true);
 d.addEventListener("submit",function(e){var b=e.target.closest(".book");if(b)setTimeout(function(){if(b.classList.contains("done"))p("booking_request")},400)},true)})();</script>
