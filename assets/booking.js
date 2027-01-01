@@ -16,13 +16,15 @@
 
   var TXT = {
     en: {
-      day: "Choose a day", time: "Choose a time", more: "More days", earlier: "Back", full: "Full", taken: "taken",
-      grey: "Times in grey are already taken.", zone: "Times are Bahrain time.", loading: "Looking for free times…",
+      day: "Choose a day", time: "Choose a time", more: "More days", earlier: "Back", full: "Full",
+      am: "Morning", pm: "Afternoon", change: "Change", changeIt: "Change day and time", count: function (n) { return "Free times: " + n; },
+      chosen: function (w) { return "Chosen: " + w; }, zone: "Times are Bahrain time.", loading: "Looking for free times…",
       none: "No free times on these days.", failed: "We couldn't load the times.", retry: "Try again",
       book: "Book this visit", bookAt: function (w) { return "Book " + w; }, busy: "Booking…",
       fam: "Booking for someone else? Enter their name and your mobile number.", nameErr: "Please enter first and last name.",
       needTime: "Please choose a time.", needTick: "Please tick the box so we can keep your details.",
       gone: "Sorry, that time has just been taken. Please choose another one.",
+      moved: "Your time isn't free for this visit. Please choose another one.", hello: "Hello Otic, I would like to book a visit.",
       many: "There are already bookings for this number. Please message us and we will help.",
       wrong: "We couldn't book this. Please check your details, or message us.",
       unsure: "We lost the connection, so we don't know if your booking went through. Please message us to check.",
@@ -36,13 +38,15 @@
       check: function (n, w) { return "Hello Otic, I tried to book " + w + " on the website. My name is " + n + ". Is it booked?"; }
     },
     ar: {
-      day: "اختر اليوم", time: "اختر الوقت", more: "أيام أخرى", earlier: "رجوع", full: "محجوز", taken: "محجوز",
-      grey: "الأوقات الرمادية محجوزة.", zone: "الأوقات بتوقيت البحرين.", loading: "نبحث عن الأوقات المتاحة…",
+      day: "اختر اليوم", time: "اختر الوقت", more: "أيام أخرى", earlier: "رجوع", full: "محجوز",
+      am: "صباحاً", pm: "بعد الظهر", change: "تغيير", changeIt: "تغيير اليوم والوقت", count: function (n) { return "الأوقات المتاحة: " + n; },
+      chosen: function (w) { return "الموعد المختار: " + w; }, zone: "الأوقات بتوقيت البحرين.", loading: "نبحث عن الأوقات المتاحة…",
       none: "لا توجد أوقات متاحة في هذه الأيام.", failed: "تعذر تحميل الأوقات.", retry: "حاول مرة أخرى",
       book: "احجز الموعد", bookAt: function (w) { return "احجز " + w; }, busy: "جارٍ الحجز…",
       fam: "تحجز لشخص آخر؟ اكتب اسمه ورقم جوالك.", nameErr: "يرجى كتابة الاسم الأول واسم العائلة.",
       needTime: "يرجى اختيار الوقت.", needTick: "يرجى وضع علامة في المربع لنحتفظ ببياناتك.",
       gone: "عذراً، تم حجز هذا الوقت للتو. يرجى اختيار وقت آخر.",
+      moved: "وقتك غير متاح لهذا الموعد. يرجى اختيار وقت آخر.", hello: "مرحباً أوتك، أود حجز موعد.",
       many: "توجد حجوزات سابقة بهذا الرقم. راسلنا وسنساعدك.",
       wrong: "تعذر إتمام الحجز. يرجى التأكد من بياناتك أو مراسلتنا.",
       unsure: "انقطع الاتصال، ولا نعرف إن كان الحجز قد تم. يرجى مراسلتنا للتأكد.",
@@ -59,7 +63,7 @@
 
   var cfg = null;       /* what the clinic lets people book; null = the form stays as it was */
   var svc = sel.selectedIndex < 0 ? 0 : sel.selectedIndex;
-  var days = null, from = 0, day = "", slot = "", state = "idle", msg = null, ask = null, sending = false, asked = 0, done = null;
+  var days = null, from = 0, day = "", slot = "", state = "idle", open = true, wish = "", msg = null, ask = null, sending = false, asked = 0, done = null;
 
   function $(s) { return document.querySelector(s); }
   function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
@@ -69,10 +73,12 @@
   function fmt(iso, o) { o.timeZone = ZONE; return new Intl.DateTimeFormat(lang() === "ar" ? "ar-BH-u-nu-latn" : "en-GB", o).format(new Date(iso)); }
   /* 10:30 AM in English, 10:30 ص in Arabic */
   function clock(iso) { return new Intl.DateTimeFormat(lang() === "ar" ? "ar-BH-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE }).format(new Date(iso)); }
+  function hour(iso) { return +new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: ZONE }).format(new Date(iso)); }
   function short(iso) { return fmt(iso, { weekday: "short", day: "numeric", month: "short" }).replace(",", "") + (lang() === "ar" ? "، " : ", ") + clock(iso); }
   function long(iso) { return fmt(iso, { weekday: "long", day: "numeric", month: "long" }).replace(",", "") + (lang() === "ar" ? "، " : ", ") + clock(iso); }
+  function dateOf(iso) { return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date(iso)); }
   function noon(d) { return d + "T09:00:00Z"; }
-  function today() { return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date()); }
+  function today() { return dateOf(new Date()); }
   function plus(d, n) { return new Date(Date.parse(noon(d)) + n * 864e5).toISOString().slice(0, 10); }
   function wa(text) { return "https://wa.me/" + CLINIC_WA + "?text=" + encodeURIComponent(text); }
 
@@ -115,16 +121,20 @@
   /* ───────── the page ───────── */
   var css = el("style");
   css.textContent =
-    ".ob{margin-bottom:16px}.ob[hidden],.ob-ok[hidden]{display:none}.ob-l{display:block;font-size:13.5px;font-weight:700;margin:0 0 7px;color:var(--ink,#0E1A33)}" +
+    ".ob{margin-bottom:16px;scroll-margin-bottom:96px}.ob[hidden],.ob-ok[hidden]{display:none}.ob-l{display:block;font-size:13.5px;font-weight:700;margin:0 0 7px;color:var(--ink,#0E1A33)}" +
     ".ob-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}" +
     ".ob-g button{font:inherit;min-height:48px;padding:5px 2px;border:1.5px solid var(--field-line,#8390A8);border-radius:var(--r-sm,10px);background:#fff;color:var(--ink,#0E1A33);cursor:pointer;line-height:1.25;font-size:14.5px;font-weight:700;transition:border-color .15s,background .15s}" +
     ".ob-g button small{display:block;font-size:13px;font-weight:600;color:var(--ink-2,#44506A)}" +
     ".ob-g button:hover:not(:disabled){border-color:var(--navy,#002B7C);background:var(--navy-50,#EEF3FC)}" +
     ".ob-g button[aria-pressed=true],.ob-g button[aria-pressed=true]:hover{background:var(--navy,#002B7C);border-color:var(--navy,#002B7C);color:#fff}.ob-g button[aria-pressed=true] small{color:#fff}" +
     ".ob-g button:disabled{background:#ECEEF2;border-color:#ECEEF2;color:#7A8395;cursor:not-allowed}.ob-g button:disabled small{color:#7A8395}" +
-    ".ob-t button{white-space:nowrap;padding:5px 0;font-size:clamp(12.5px,3.5vw,14.5px)}.ob-t button:disabled{text-decoration:line-through}.ob-g button.ob-more{border-style:dashed;color:var(--navy,#002B7C);font-size:13.5px}" +
+    ".ob-h{display:block;font-size:13px;font-weight:600;color:var(--muted,#56617B);margin:0 0 6px}.ob-t+.ob-h{margin-top:-2px}" +
+    ".ob-v{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 6px 0 14px;border:1.5px solid var(--navy,#002B7C);border-radius:var(--r-sm,10px);background:var(--navy-50,#EEF3FC)}[dir=rtl] .ob-v{padding:0 14px 0 6px}" +
+    ".ob-v svg{flex:none}.ob-v b{flex:1;min-width:0;font-size:16px;line-height:1.3;color:var(--navy-900,#001A4D)}" +
+    ".ob-v button{flex:none;min-height:44px;padding:0 10px;background:none;border:0;font:inherit;font-size:14.5px;font-weight:700;color:var(--navy,#002B7C);text-decoration:underline;text-underline-offset:3px;cursor:pointer}" +
+    ".ob-t button{white-space:nowrap;padding:5px 0;font-size:clamp(12.5px,3.5vw,14.5px)}.ob-g button.ob-more{border-style:dashed;color:var(--navy,#002B7C);font-size:13.5px}" +
     ".ob-n{font-size:13.5px;color:var(--muted,#56617B);margin:-6px 0 12px}.ob-w{font-size:14.5px;color:var(--ink-2,#44506A);padding:14px 0;margin:0}" +
-    ".ob-w button,.ob-e a{background:none;border:0;padding:0 4px;font:inherit;font-weight:700;color:var(--navy,#002B7C);text-decoration:underline;cursor:pointer}" +
+    ".ob-w button,.ob-w a,.ob-e a{background:none;border:0;padding:0 4px;font:inherit;font-weight:700;color:var(--navy,#002B7C);text-decoration:underline;cursor:pointer}" +
     ".ob-c{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5;color:var(--ink-2,#44506A);margin:0 0 14px;cursor:pointer}.ob-c input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--navy,#002B7C)}" +
     ".ob-e{font-size:14px;color:var(--red-700,#B00100);background:var(--red-50,#FDECEC);border-radius:var(--r-sm,10px);padding:10px 12px;margin:0 0 12px}.ob-e[hidden]{display:none}" +
     ".ob-x{position:absolute;left:-9999px;top:0;height:1px;overflow:hidden}[dir=rtl] .ob-x{left:auto;right:-9999px}" +
@@ -132,13 +142,14 @@
     ".ob-ok .ob-s{background:var(--navy-50,#EEF3FC);border-radius:var(--r-sm,10px);padding:14px;margin:14px 0;color:var(--ink,#0E1A33);font-size:15px}.ob-ok .ob-s b{display:block;font-size:17px;color:var(--navy-900,#001A4D)}" +
     ".ob-ok p{color:var(--ink-2,#44506A);margin-bottom:16px}.ob-ok .ob-again{display:block;font-size:14.5px;font-weight:700;color:var(--navy,#002B7C);text-decoration:underline;padding:12px 0}" +
     ".ob-ok .back{background:none;border:0;font:inherit;color:var(--navy,#002B7C);font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px}" +
-    "@media (max-width:360px){.ob-g{gap:6px}.ob-g:not(.ob-t) button{font-size:13.5px}}";
+    "@media (max-width:360px){.ob-g{gap:6px}.ob-g:not(.ob-t) button{font-size:13.5px}.ob-t{grid-template-columns:repeat(3,minmax(0,1fr))}.ob-v svg{display:none}.ob-v b{font-size:15px}.ob-v button{padding:0 6px}}";
   document.head.appendChild(css);
 
   function box(node) { return node && (node.closest(".row2") || node.closest(".field")); }
   var old = [box($("#fDate")), $("#fFri")].filter(Boolean);
-  var pick = el("div", "ob"); pick.hidden = true;
-  (old[0] || sel.closest(".field")).insertAdjacentElement("afterend", pick);
+  var wrap = el("div", "ob"), pick = el("div"), say = el("p", "ob-x"), warn = el("p", "ob-e"); wrap.hidden = true;
+  say.setAttribute("role", "status"); warn.setAttribute("role", "alert"); warn.hidden = true; wrap.append(warn, pick, say);
+  (old[0] || sel.closest(".field")).insertAdjacentElement("afterend", wrap);
 
   var submit = form.querySelector("button[type=submit]"), label = submit && (submit.querySelector("span") || submit);
   var consent = el("label", "ob-c"), tick = el("input"), agree = el("span");
@@ -151,8 +162,8 @@
 
   function shown() {
     if (!days) return [];
-    /* closed days are left out; a day that is fully booked stays, in grey */
-    return days.filter(function (d) { return d.slots.length || d.taken.length; });
+    /* closed days are left out; a day that is fully booked stays, marked Full */
+    return days.filter(function (d) { return d.slots.length || d.full; });
   }
 
   function paint() {
@@ -166,7 +177,7 @@
     }
     if (sel.selectedIndex !== svc) sel.selectedIndex = svc;
     old.forEach(function (x) { if (x.id !== "fFri") x.style.display = online ? "none" : ""; else if (online) x.hidden = true; });
-    pick.hidden = !online;
+    wrap.hidden = !online;
     consent.style.display = online ? "" : "none"; consent.hidden = !online;
     agree.textContent = lang() === "ar" ? cfg.consentTextAr || cfg.consentText : cfg.consentText;
     var fam = form.querySelector(".fam"), en = $("#eName");
@@ -174,61 +185,94 @@
     if (en) en.textContent = online ? T.nameErr : page("eName") || en.textContent;
     label.textContent = !online ? page("bBtn") || label.textContent : sending ? T.busy : slot ? T.bookAt(short(slot)) : T.book;
     submit.disabled = sending;
-    err.hidden = !msg || !online; err.textContent = "";
-    if (msg) { err.append(T[msg]); if (ask) { var a = el("a", "", T.ask); a.href = ask; a.target = "_blank"; a.rel = "noopener"; err.append(" ", a); } }
+    /* about the day or the time: said next to them, not at the bottom of the form */
+    var here = msg === "needTime" || msg === "gone" || msg === "moved";
+    if (warn.textContent !== (here ? T[msg] : "")) warn.textContent = here ? T[msg] : "";
+    warn.hidden = !here;
+    err.hidden = !msg || here || !online; err.textContent = "";
+    if (msg && !here) { err.append(T[msg]); if (ask) { var a = el("a", "", T.ask); a.href = ask; a.target = "_blank"; a.rel = "noopener"; err.append(" ", a); } }
     if (online) paintTimes(T);
     if (done) paintDone(T);
   }
 
+  function button(cls, text, key, press) { var b = el("button", cls, text); b.type = "button"; b.dataset.k = key; b.onclick = press; return b; }
+  function at(key) { return Array.prototype.find.call(pick.querySelectorAll("button"), function (b) { return b.dataset.k === key && !b.disabled; }); }
+  function focus(b) { if (b) b.focus({ preventScroll: true }); }
+  function calm() { return !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function see(block) { wrap.scrollIntoView({ block: block, behavior: calm() ? "instant" : "smooth" }); }
+
   function paintTimes(T) {
-    var keep = document.activeElement && pick.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    var keep = pick.contains(document.activeElement) ? document.activeElement.dataset.k : null;
     pick.innerHTML = "";
     if (state === "loading") { var w = el("p", "ob-w", T.loading); w.setAttribute("role", "status"); return void pick.append(w); }
     if (state === "failed") {
-      var f = el("p", "ob-w", T.failed + " "), again = el("button", "", T.retry); again.type = "button"; again.onclick = load;
-      f.append(again); return void pick.append(f);
+      var f = el("p", "ob-w", T.failed + " "), h = el("a", "", T.ask); h.href = wa(T.hello); h.target = "_blank"; h.rel = "noopener";
+      f.append(button("", T.retry, "retry", function () { load(wish); }), " ", h); return void pick.append(f);
     }
-    var all = shown(), view = all.slice(from, from + PAGE), i;
+    if (slot && !open) paintChosen(T); else paintChoice(T);
+    if (keep) focus(at(keep));
+  }
+
+  /* chosen: one line, so the name and the number come into view */
+  function paintChosen(T) {
+    var v = el("div", "ob-v"), c = button("", T.change, "change", change);
+    v.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--navy,#002B7C)"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></svg>';
+    c.setAttribute("aria-label", T.changeIt); c.disabled = sending;
+    v.append(el("b", "", short(slot)), c); pick.append(v);
+  }
+  function choose(start) {
+    slot = start; open = false; msg = ask = null; paint();
+    say.textContent = t().chosen(long(start)); focus(at("change"));
+    /* the page just became shorter: keep the line and the fields under it on the screen */
+    var r = wrap.getBoundingClientRect(), next = box($("#fPhone")) || wrap;
+    if (r.top < 96 || next.getBoundingClientRect().bottom > window.innerHeight - 90) wrap.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  function change() {
+    open = true; say.textContent = ""; turn(); paint(); focus(at("d" + day));
+    if (wrap.getBoundingClientRect().top < 96) see("start");
+  }
+
+  function paintChoice(T) {
+    var all = shown(), view = all.slice(from, from + PAGE);
     pick.append(el("span", "ob-l", T.day));
-    if (!view.length) pick.append(el("p", "ob-w", T.none));
+    if (!view.some(function (d) { return d.slots.length; })) pick.append(el("p", "ob-w", T.none));
     var g = el("div", "ob-g"); g.setAttribute("role", "group"); g.setAttribute("aria-label", T.day);
     view.forEach(function (d) {
-      var b = el("button"), free = d.slots.length;
-      b.type = "button"; b.dataset.k = "d" + d.date; b.disabled = !free;
+      var free = d.slots.length, b = button("", null, "d" + d.date, function () {
+        if (day !== d.date) slot = "";
+        day = d.date; msg = ask = null; paint(); say.textContent = t().count(free);
+        /* the times appear under the days: bring them up when they are below the edge of a phone */
+        if (wrap.getBoundingClientRect().bottom > window.innerHeight - 90) see("nearest");
+      });
+      b.disabled = !free;
       b.append(el("small", "", fmt(noon(d.date), { weekday: "short" })), free ? fmt(noon(d.date), { day: "numeric", month: "short" }) : T.full);
       b.setAttribute("aria-pressed", String(d.date === day));
       b.setAttribute("aria-label", fmt(noon(d.date), { weekday: "long", day: "numeric", month: "long" }) + (free ? "" : ", " + T.full));
-      b.onclick = function () { day = d.date; slot = ""; msg = ask = null; paint(); };
       g.append(b);
     });
     var more = all.length > from + PAGE || canMore();
-    if (more || from) {
-      var m = el("button", "ob-more", more ? T.more : T.earlier); m.type = "button"; m.dataset.k = "more";
-      m.onclick = function () {
-        if (!more) { from = 0; first(); return paint(); }
-        /* a whole page of days at a time, so nothing jumps */
-        if (all.length < from + 2 * PAGE && canMore()) return further(true);
-        from += PAGE; first(); paint();
-      };
-      g.append(m);
-    }
+    if (more || from) g.append(button("ob-more", more ? T.more : T.earlier, "more", function () {
+      if (!more) { from = 0; return paint(); }
+      /* a whole page of days at a time, so nothing jumps */
+      if (all.length < from + 2 * PAGE && canMore()) return further(true);
+      from += PAGE; paint();
+    }));
     pick.append(g);
+    /* the times only once a day is pressed, and only the free ones */
     var d = view.find(function (x) { return x.date === day; });
-    if (d) {
-      pick.append(el("span", "ob-l", T.time));
-      var tg = el("div", "ob-g ob-t"); tg.setAttribute("role", "group"); tg.setAttribute("aria-label", T.time);
-      d.slots.map(function (s) { return [s.start, true]; }).concat(d.taken.map(function (s) { return [s, false]; })).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (s) {
-        var b = el("button", "", clock(s[0])); b.type = "button"; b.dataset.k = "t" + s[0];
-        b.setAttribute("aria-pressed", String(s[0] === slot));
-        if (!s[1]) { b.disabled = true; b.setAttribute("aria-label", clock(s[0]) + ", " + T.taken); }
-        else b.onclick = function () { slot = s[0]; msg = ask = null; paint(); };
-        tg.append(b);
+    if (!d || !d.slots.length) return;
+    pick.append(el("span", "ob-l", T.time));
+    [[T.am, function (h) { return h < 12; }], [T.pm, function (h) { return h >= 12; }]].forEach(function (part) {
+      var mine = d.slots.filter(function (s) { return part[1](hour(s.start)); });
+      if (!mine.length) return;
+      var tg = el("div", "ob-g ob-t"); tg.setAttribute("role", "group"); tg.setAttribute("aria-label", T.time + ", " + part[0]);
+      mine.forEach(function (s) {
+        var b = button("", clock(s.start), "t" + s.start, function () { choose(s.start); });
+        b.setAttribute("aria-pressed", String(s.start === slot)); tg.append(b);
       });
-      pick.append(tg);
-      var away = new Date().getTimezoneOffset() !== -180;
-      if (d.taken.length || away) pick.append(el("p", "ob-n", (d.taken.length ? T.grey : "") + (away ? " " + T.zone : "")));
-    }
-    if (keep) for (i = 0; i < pick.querySelectorAll("button").length; i++) { var k = pick.querySelectorAll("button")[i]; if (k.dataset.k === keep) { k.focus({ preventScroll: true }); break; } }
+      pick.append(el("span", "ob-h", part[0]), tg);
+    });
+    if (new Date().getTimezoneOffset() !== -180) pick.append(el("p", "ob-n", T.zone));
   }
 
   function paintDone(T) {
@@ -243,42 +287,58 @@
     var b = el("button", "back", T.another); b.type = "button"; b.onclick = function () { leave(); load(); }; ok.append(b);
     ok.hidden = false; form.classList.add("ob-done");
   }
-  function leave() { done = null; ok.hidden = true; form.classList.remove("ob-done"); slot = ""; msg = ask = null; tick.checked = false; }
+  function leave() { done = null; ok.hidden = true; form.classList.remove("ob-done"); slot = day = ""; open = true; msg = ask = null; say.textContent = ""; tick.checked = false; }
 
   /* ───────── the diary ───────── */
-  function first() {
-    var view = shown().slice(from, from + PAGE), d = view.find(function (x) { return x.date === day && x.slots.length; }) || view.find(function (x) { return x.slots.length; });
-    day = d ? d.date : "";
-    if (!d || !d.slots.some(function (s) { return s.start === slot; })) slot = "";
-  }
   function get(start) {
     return call("slots?typeId=" + encodeURIComponent(type().id) + "&staffId=any&from=" + start + "&days=14", null, 12000).then(function (r) {
-      return r.days.map(function (d) { return { date: d.date, slots: d.slots, taken: d.taken || [] }; });
+      return r.days.map(function (d) { return { date: d.date, slots: d.slots, full: !d.slots.length && !!(d.full || (d.taken && d.taken.length)) }; });
     });
   }
-  function load() {
+  function end(list) { return plus(list[list.length - 1].date, 1); }
+  function within(list) { return list.length > 0 && end(list) <= plus(today(), cfg.maxDaysAhead || 60); }
+  function canMore() { return !!days && within(days); }
+  /* two weeks at a time, as far as the day the visitor is on */
+  function reach(list, until) {
+    return get(list.length ? end(list) : today()).then(function (d) {
+      list = list.concat(d);
+      return d.length && until && end(list) <= until && within(list) ? reach(list, until) : list;
+    });
+  }
+  /* the page of days with the chosen day, or else the first free one */
+  function turn() {
+    var all = shown(), k = all.findIndex(function (x) { return x.date === day && x.slots.length; });
+    if (k < 0) { day = ""; k = all.findIndex(function (x) { return x.slots.length; }); }
+    from = k < 0 ? 0 : Math.floor(k / PAGE) * PAGE;
+    return k >= 0;
+  }
+  /* `want`: a time chosen before, kept if it is still free */
+  function load(want) {
     if (!type()) return paint();
-    var no = ++asked; state = "loading"; days = null; from = 0; paint();
-    return get(today()).then(function (d) {
+    var no = ++asked; state = "loading"; days = null; from = 0; slot = ""; wish = want || ""; open = true; say.textContent = ""; paint();
+    return reach([], want ? dateOf(want) : day).then(function (d) {
       if (no !== asked) return;
-      days = d; state = "ready"; first();
-      /* nothing free for two weeks: look further on, once */
-      if (!day && canMore()) return further(); paint();
+      days = d; state = "ready"; wish = "";
+      if (want) {
+        day = dateOf(want);
+        if (days.some(function (x) { return x.slots.some(function (s) { return s.start === want; }); })) { slot = want; open = false; msg = null; }
+        else msg = "moved";
+      }
+      /* nothing free for two weeks: look further on */
+      if (!turn() && canMore()) return further(); paint();
     }).catch(function () { if (no === asked) { state = "failed"; paint(); } });
   }
-  function canMore() { return !!days && days.length > 0 && plus(days[days.length - 1].date, 1) <= plus(today(), cfg.maxDaysAhead || 60); }
   /* the next two weeks: for the next page of days, or to find the first free one */
   function further(step) {
     if (!canMore()) { state = "ready"; return paint(); }
     var no = ++asked; state = "loading"; paint();
-    return get(plus(days[days.length - 1].date, 1)).then(function (d) {
+    return get(end(days)).then(function (d) {
       if (no !== asked) return;
       days = days.concat(d); state = "ready";
-      var all = shown(), k = all.findIndex(function (x) { return x.slots.length; });
-      if (step) { if (all.length > from + PAGE) from += PAGE; }
-      else if (k >= 0) from = Math.floor(k / PAGE) * PAGE;
-      else if (canMore()) return further();
-      first(); paint();
+      if (step) { if (shown().length > from + PAGE) from += PAGE; }
+      else if (!turn() && canMore()) return further();
+      paint();
+      if (step) focus(pick.querySelector(".ob-g button:not(:disabled)"));
     }).catch(function () { if (no === asked) { state = "failed"; paint(); } });
   }
 
@@ -303,22 +363,25 @@
     var okN = words.length > 1, okP = !!number;
     name.setAttribute("aria-invalid", String(!okN)); ph.setAttribute("aria-invalid", String(!okP));
     msg = ask = null;
-    if (!slot) { msg = "needTime"; paint(); pick.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (!slot) { msg = state === "ready" ? "needTime" : null; open = true; paint(); focus(at("d" + day) || pick.querySelector("button:not(:disabled)")); see("start"); return; }
     if (!okN) { paint(); return name.focus(); }
     if (!okP) { paint(); return ph.focus(); }
     if (!tick.checked) { msg = "needTick"; paint(); return tick.focus(); }
     sending = true; paint();
-    var at = slot, which = svc;
-    call("book", { typeId: type().id, staffId: "any", start: at, firstName: words[0], lastName: words.slice(1).join(" "), phone: number, consent: true, notes: notes(), language: lang(), company: company.value }, 25000).then(function (r) {
+    var when = slot, which = svc;
+    call("book", { typeId: type().id, staffId: "any", start: when, firstName: words[0], lastName: words.slice(1).join(" "), phone: number, consent: true, notes: notes(), language: lang(), company: company.value }, 25000).then(function (r) {
       sending = false; done = { start: r.booking.start, first: r.booking.firstName, svc: which, wa: r.whatsapp || null };
       count();
       paint(); ok.focus({ preventScroll: true }); if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: "start", behavior: "smooth" });
     }).catch(function (e) {
       sending = false;
-      if (e.code === "taken" || e.status === 409) { slot = ""; msg = "gone"; return load().then(function () { msg = "gone"; paint(); pick.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+      if (e.code === "taken" || e.status === 409) {
+        /* someone else was quicker: the days open again on the same day, with the times that are left */
+        msg = "gone"; return load().then(function () { focus(at("d" + day) || pick.querySelector("button:not(:disabled)")); see("start"); });
+      }
       /* no answer: it may or may not be in the diary, so nobody is told either */
       msg = !e.status ? "unsure" : e.status === 429 ? "many" : "wrong";
-      ask = wa(t().check(words.join(" "), long(at))); paint();
+      ask = wa(t().check(words.join(" "), long(when))); paint();
     });
   }
   /* before the page's own handler, which opens WhatsApp */
@@ -327,7 +390,7 @@
     e.preventDefault(); e.stopImmediatePropagation(); if (!sending) book();
   }, true);
 
-  sel.addEventListener("change", function () { if (!cfg) return; svc = sel.selectedIndex; slot = ""; msg = ask = null; load(); });
+  sel.addEventListener("change", function () { if (!cfg) return; svc = sel.selectedIndex; msg = ask = null; load(slot || wish); });
 
   /* ───────── start: only when the clinic takes online bookings ───────── */
   call("booking", null, 8000).then(function (c) {
@@ -338,7 +401,7 @@
     var flashed = form.classList.contains("flash");
     new MutationObserver(function () {
       var f = form.classList.contains("flash");
-      if (sel.selectedIndex !== svc && sel.selectedIndex >= 0 && f) { if (done) leave(); svc = sel.selectedIndex; slot = ""; load(); }
+      if (sel.selectedIndex !== svc && sel.selectedIndex >= 0 && f) { if (done) leave(); svc = sel.selectedIndex; msg = ask = null; load(slot || wish); }
       else if (f && !flashed && done) { leave(); load(); }
       flashed = f;
     }).observe(form, { attributes: true, attributeFilter: ["class"] });
