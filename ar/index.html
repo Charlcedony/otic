@@ -2463,6 +2463,7 @@ function renderChk(focus){const T=I[L],box=$("#chk");if(!box)return;
 function renderX(){if(typeof renderTry==="function")renderTry();if(simEl&&!simEl.src.endsWith(SIM_SRC[L])){const p=simPlaying();simEl.src=SIM_SRC[L];if(p)simPlayNow()}simUI();renderChk();simDraw()}
 /* ===== v2: camera try-on ===== */
 /* lines added after the page's own texts were written */
+Object.assign(I.en,{tryLight:"It's dark here. Face a window or a lamp for a better fit."});Object.assign(I.ar,{tryLight:"الإضاءة ضعيفة. واجه نافذة أو مصباحاً لنتيجة أدق."});
 Object.assign(I.en,{tryFront:"Your ear doesn't show in this photo. Use one with your head turned to the side.",tryDim:"We can't see your ear clearly. Try more light and hold still."});
 Object.assign(I.ar,{tryFront:"أذنك لا تظهر في هذه الصورة. استخدم صورة يكون رأسك فيها مُداراً إلى الجانب.",tryDim:"لا نرى أذنك بوضوح. جرّب إضاءة أفضل واثبت قليلاً.",tryIIC:"لا تُرى إطلاقاً، وهذه ميزتها.",tryCIC:"تكاد تختفي داخل الأذن من هذه الزاوية. أدِر رأسك إلى الجانب لتراها."});Object.assign(I.en,{tryCIC:"Almost hidden inside the ear from this angle. Turn to the side to see it."});
 const TRY_MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/",TRY_GS="https://storage.googleapis.com/mediapipe-models/",TRY_MODEL="/assets/face-finder-1.task",
@@ -2571,7 +2572,7 @@ function tryFail(msg){if(!TRY.shot)return tryErr(msg);const T=I[L],k=Object.keys
 function tryTilted(lm,c){const a=lm[10],b=lm[152];return Math.abs(Math.atan2((b.x-a.x)*c.width,(b.y-a.y)*c.height))>Math.PI/4}
 /* photo, face found only in an altered copy: the neck, shoulders and clothes must lie on the chin side of the face (a face found in the plain picture is trusted, whatever is worn on the head) */
 async function tryUpright(P,c){if(!P||P.lm.alt===3)return;const lm=P.lm,a=lm[10],b=lm[152];let bad=tryTilted(lm,c);
- if(!bad&&lm.alt&&TRY.seg)try{const q=document.createElement("canvas");q.width=q.height=256;q.getContext("2d").drawImage(c,0,0,256,256);const r=await TRY.seg.ask(q.getContext("2d").getImageData(0,0,256,256)),m=r.a;let n=0,sx=0,sy=0;for(let i=0;i<65536;i++)if(m[i]===2||m[i]===4){n++;sx+=i&255;sy+=i>>8}
+ if(!bad&&lm.alt&&TRY.seg)try{const q=document.createElement("canvas");q.width=q.height=256;q.getContext("2d").drawImage(tryLit(c,lm),0,0,256,256);const r=await TRY.seg.ask(q.getContext("2d").getImageData(0,0,256,256)),m=r.a;let n=0,sx=0,sy=0;for(let i=0;i<65536;i++)if(m[i]===2||m[i]===4){n++;sx+=i&255;sy+=i>>8}
   if(n>=983){const ux=(a.x-b.x)*256,uy=(a.y-b.y)*256;bad=((sx/n-lm[1].x*256)*ux+(sy/n-lm[1].y*256)*uy)/(ux*ux+uy*uy)>0}}catch(e){}
  if(bad)lm.alt=3}
 Object.assign(I.en,{tryUp3:"Use another photo",tryCloth:"A scarf or collar is close to your ear, so part of the aid may show over it.",
@@ -2701,7 +2702,7 @@ const TRY_PP=.035,TRY_PK=1.2,TRY_CS=1,TRY_FG=.5,TRY_HID=4.9;
 async function trySee(S,pose,sides){const seg=TRY.seg;if(!seg||!sides)return null;let top=sides[0];sides.forEach(s=>{if(s.v>top.v)top=s});const wd=-2*trySS(.7,.95,top.v),ax=-top.uy*top.fwd*top.cm*wd,ay=top.ux*top.fwd*top.cm*wd,cs=sides[0].cm/S.k,sd=Math.max(48,Math.round(28*cs)),x=Math.round((pose.fc[0]+ax-S.ox)/S.k-sd/2),y=Math.round((pose.fc[1]+ay-S.oy)/S.k-sd*.52),c=TRY.sc||(TRY.sc=document.createElement("canvas"));if(c.width!==256)c.width=c.height=256;const g=c.getContext("2d",{willReadFrequently:true});g.fillStyle="#000";g.fillRect(0,0,256,256);g.drawImage(S.g.canvas,x,y,sd,sd,0,0,256,256);
  const r=await seg.ask(g.getImageData(0,0,256,256));if(!r)return null;let n3=0;for(let i=0;i<r.a.length;i++)if(r.a[i]===3)n3++;return{a:r.a,w:r.w,x,y,s:sd,fa:n3*784/r.a.length}}
 /* the same for a photo, measured once in its own pixels */
-function tryShotS(s){const q=s.smp||(s.smp=trySmall(s.src,1100));return{S:{g:q.getContext("2d",{willReadFrequently:true}),k:1,ox:0,oy:0,still:1},po:tryPose(s.P.lm,s.P.M,p=>[p.x*q.width,p.y*q.height])}}
+function tryShotS(s){const q=s.smp||(s.smp=tryLit(trySmall(s.src,1100),s.P.lm,700,1));return{S:{g:q.getContext("2d",{willReadFrequently:true}),k:1,ox:0,oy:0,still:1},po:tryPose(s.P.lm,s.P.M,p=>[p.x*q.width,p.y*q.height])}}
 async function tryShotSee(s){if(!s||!s.P||!TRY.seg)return false;try{const{S,po}=tryShotS(s),C=await trySee(S,po,trySides(po));if(!C)return false;s.C=C;s.due=1;return true}catch(e){return false}}
 /* Look at both ears in one frame. S = {g: 2d context holding a copy of the frame, k,ox,oy: how that copy maps to the canvas}; pose and sides belong to the same frame. Returns per side the fitted ear and `occ`, a small picture of what can hide an aid tucked behind it */
 function tryScan(S,pose,sides,skin,prev,ease){const cv=S.g.canvas,W=cv.width,H=cv.height,N=TRY_N;if(!W||!H)return prev;const out={};
@@ -2956,7 +2957,7 @@ function tryDevices(ctx,cw,sides,o){/* o: {style,col,size,hold,lum,ear,mirror,li
  return out}
 /* average skin colour (YCbCr) from both cheeks, in canvas px */
 function trySkin(ctx,cw,pose,mirror){if(!pose||!pose.ck)return null;let n=0,Y=0,B=0,R=0;const r=Math.max(3,Math.round(pose.fw*.03));pose.ck.forEach(p=>{const X=Math.round(mirror?cw-p[0]:p[0]),Yp=Math.round(p[1]);try{const d=ctx.getImageData(X-r,Yp-r,2*r,2*r).data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const a=d[i],b=d[i+1],c=d[i+2];Y+=.299*a+.587*b+.114*c;B+=128-.1687*a-.3313*b+.5*c;R+=128+.5*a-.4187*b-.0813*c;n++}}catch(e){}});return n?{y:Y/n,cb:B/n,cr:R/n}:null}
-function tryLum(ctx,drawn){(drawn||[]).forEach(d=>{try{const r=Math.max(4,Math.round(.9*d.cm));const im=ctx.getImageData(Math.max(0,Math.round(d.x-r)),Math.max(0,Math.round(d.y-r)),2*r,2*r).data;let t=0,n=0;for(let i=0;i<im.length;i+=16){t+=.2126*im[i]+.7152*im[i+1]+.0722*im[i+2];n++}const l=n?t/n/255:.5;TRY.lum[d.id]=TRY.lum[d.id]*.6+Math.max(.45,Math.min(1,.42+l*1.1))*.4}catch(e){}})}
+function tryLum(ctx,drawn,gain){(drawn||[]).forEach(d=>{try{const r=Math.max(4,Math.round(.9*d.cm));const im=ctx.getImageData(Math.max(0,Math.round(d.x-r)),Math.max(0,Math.round(d.y-r)),2*r,2*r).data;let t=0,n=0;for(let i=0;i<im.length;i+=16){t+=.2126*im[i]+.7152*im[i+1]+.0722*im[i+2];n++}const l=n?t/n/255/(gain||1):.5;TRY.lum[d.id]=TRY.lum[d.id]*.6+Math.max(.45,Math.min(1,.42+l*1.1))*.4}catch(e){}})}
 /* ---- render loop ---- */
 function trySize(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(W&&H&&(cv.width!==W||cv.height!==H)){cv.width=W;cv.height=H}return dpr}
 /* small copy of the camera frame: the face, the ear, skin tone and light are all read from this, never from the big picture */
@@ -2985,7 +2986,8 @@ function tryAltBack(P,A,W,H){let lm=P.lm,M=Array.from(P.M);
 function tryAltOne(finder,src,A,ts){const c=tryAltDraw(src,A),P=tryFace(ts===undefined?finder.detect(c):finder.detectForVideo(c,ts));return P&&tryAltBack(P,A,src.width,src.height)}
 /* a still picture: the plain one first, then the whole list until one copy shows a face. If a copy cannot be made or searched, the answer is simply "no face" */
 function tryAltSide(P,c){return trySides(tryPose(P.lm,P.M,p=>[p.x*c.width,p.y*c.height])).sort((a,b)=>b.v-a.v)[0]}
-function tryPhotoFace(c,f){f=f||TRY.lm;let P=tryFace(f.detect(c)),k=0;for(;!P&&k<TRY_ALT.length;k++){try{P=tryAltOne(f,c,TRY_ALT[k])}catch(e){break}}
+function tryPhotoFace(c0,f){const lit=tryLit(c0,null,640);let P=tryPhotoFind(lit,f);/* aim the brightness at the face itself, once it is known */if(P&&lit!==c0){const c2=tryLit(c0,P.lm,640);const Q=tryPhotoFind(c2,f);if(Q)P=Q}if(!P&&lit!==c0)for(const m of[1.6,.6]){P=tryPhotoFind(tryLit(c0,null,640,0,m),f);if(P)break}return P}
+function tryPhotoFind(c,f){f=f||TRY.lm;let P=tryFace(f.detect(c)),k=0;for(;!P&&k<TRY_ALT.length;k++){try{P=tryAltOne(f,c,TRY_ALT[k])}catch(e){break}}
  /* found only in an altered copy: ask the remaining copies too. If one of them sees the head at another size or turned differently, the face is not known well enough to place an aid */
  if(P&&P.lm.alt){try{const a=tryAltSide(P,c);for(;a&&k<TRY_ALT.length;k++){const Q=tryAltOne(f,c,TRY_ALT[k]),b=Q&&tryAltSide(Q,c);if(b&&b.id===a.id&&(Math.abs(b.cm/a.cm-1)>.22||Math.abs(b.v-a.v)>.3)){P.lm.alt=2;break}}}catch(e){}}return P}
 /* live video: altered copies get a face finder of their own that looks at every picture afresh, so the main one, which follows the face from frame to frame, only ever sees the real camera picture. It is made the first time it is needed. */
@@ -2994,14 +2996,26 @@ function tryAltLoad(){if(TRY.lmA||TRY.lmAP||TRY.lmABad)return;const vis=TRY.vis,
 function tryAltReset(){TRY.lmABad=0;TRY.miss=0;TRY.alt=-1;TRY.altI=0}
 /* one search per camera frame, never two. Face found: exactly as before. After TRY_WAIT frames without one, every other frame looks at the next altered copy instead. The copy that works is kept while it works; now and then the plain picture gets a look again. */
 const TRY_WAIT=3,TRY_BACK=15,TRY_HOLD=300;
-function tryLiveFace(vid){const cv=()=>tryGrab(vid).canvas,plain=()=>{TRY.ts=Math.max(TRY.ts+1,Math.round(performance.now()));return tryFace(TRY.lm.detectForVideo(vid,TRY.ts))};
+function tryLiveFace(vid){const cv=()=>tryGrab(vid).canvas,plain=()=>{TRY.ts=Math.max(TRY.ts+1,Math.round(performance.now()));return tryFace(TRY.lm.detectForVideo(tryLiveGain(vid)>1?cv():vid,TRY.ts))};
  const other=k=>{if(!TRY.lmA)return null;try{return tryAltOne(TRY.lmA,cv(),TRY_ALT[k])}catch(e){try{TRY.lmA.close()}catch(x){}TRY.lmA=null;TRY.lmABad=1;return null}};
  if(TRY.alt>=0){if(++TRY.altN%TRY_BACK===0){const P=plain();if(P){TRY.altI=TRY.alt;TRY.alt=-1;TRY.miss=0;return P}return null}
   const P=other(TRY.alt);if(P){TRY.altBad=0;return P}
   /* one miss: stay where we are for that frame. Three in a row: go round again, starting with the copy that had been working */if(++TRY.altBad<3)return null;TRY.altI=TRY.alt;TRY.alt=-1;TRY.miss=TRY_WAIT;return null}
  if(TRY.miss>=TRY_WAIT&&TRY.miss%2){if(TRY.lmA){const k=TRY.altI,P=other(k);TRY.altI=(k+1)%TRY_ALT.length;if(P){TRY.alt=k;TRY.altN=TRY.altBad=TRY.miss=0;return P}TRY.miss++;return null}tryAltLoad()}
  const P=plain();TRY.miss=P?0:(TRY.miss||0)+1;return P}
-function tryGrab(v){const q=TRY.smp||(TRY.smp=document.createElement("canvas")),z=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),w=Math.round(v.videoWidth*z),h=Math.round(v.videoHeight*z);if(q.width!==w||q.height!==h){q.width=w;q.height=h}const g=q.getContext("2d",{willReadFrequently:true});g.drawImage(v,0,0,w,h);return g}
+/* Low light: how much to brighten a picture for the finders, 1 = leave it alone. Measured on the face when it is known, else on the brighter part of the middle */
+const TRY_DIM=3.2,TRY_DK=[80,105,135,6];
+function tryGain(el,w,h,lm){const c=TRY.gc||(TRY.gc=document.createElement("canvas")),N=32;if(c.width!==N)c.width=c.height=N;let x=.15,y=.1,a=.7,b=.8;
+ if(lm){let x0=1,x1=0,y0=1,y1=0;for(let i=0;i<lm.length;i+=6){const p=lm[i];x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(1,x1);y1=Math.min(1,y1);if(x1-x0>.02&&y1-y0>.02){x=x0;y=y0;a=x1-x0;b=y1-y0}else lm=null}
+ try{const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(el,x*w,y*h,a*w,b*h,0,0,N,N);const d=g.getImageData(0,0,N,N).data,L=[];for(let i=0;i<d.length;i+=4)L.push(.299*d[i]+.587*d[i+1]+.114*d[i+2]);L.sort((p,q)=>p-q);const Y=Math.max(4,L[Math.floor(L.length*(lm?.55:.8))]);return 1+(Math.min(TRY_DK[3],Math.max(1,TRY_DK[2]/Y))-1)*(1-trySS(TRY_DK[0],TRY_DK[1],Y))}catch(e){return 1}}
+/* multiply every pixel by k, in one step on the canvas itself */
+function tryLift(g,k){if(!(k>1.08))return;const v=Math.round(255*(1-1/k));g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="color-dodge";g.fillStyle="rgb("+v+","+v+","+v+")";g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()}
+/* a photo as the finders should see it */
+function tryLit(c,lm,m,keep,f){const k=(f||1)*tryGain(c,c.width,c.height,lm);if(!(k>1.08))return c;const mk=(w,h)=>{const q=document.createElement("canvas");q.width=w;q.height=h;const g=q.getContext("2d",{willReadFrequently:true});g.imageSmoothingQuality="high";return g};
+ /* shrinking averages the grain away */const z=m?Math.min(1,m/Math.max(c.width,c.height)):1;let g=mk(Math.round(c.width*z),Math.round(c.height*z));g.drawImage(c,0,0,g.canvas.width,g.canvas.height);if(keep&&z<1){const b=mk(c.width,c.height);b.drawImage(g.canvas,0,0,c.width,c.height);g=b}tryLift(g,k);g.canvas.lit=k;return g.canvas}
+/* live: measured a few times a second and eased, so the picture never jumps */
+function tryLiveGain(v){const t=performance.now();if(!(t<TRY.gnAt)){TRY.gnAt=t+(TRY.gn>1.08?250:600);const k=tryGain(v,v.videoWidth,v.videoHeight,TRY.live&&TRY.live.lm);TRY.gn=TRY.gn?TRY.gn+(k-TRY.gn)*.5:k}return TRY.gn>1.08?TRY.gn:1}
+function tryGrab(v){const q=TRY.smp||(TRY.smp=document.createElement("canvas")),z=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),w=Math.round(v.videoWidth*z),h=Math.round(v.videoHeight*z);if(q.width!==w||q.height!==h){q.width=w;q.height=h}const g=q.getContext("2d",{willReadFrequently:true});g.drawImage(v,0,0,w,h);tryLift(g,TRY.gn||1);return g}
 function tryDetect(v){const now=performance.now();let found=null;try{found=tryLiveFace(v);TRY.bad=0}catch(e){/* e.g. the phone dropped the graphics context while the page was in the background: start afresh instead of looking for a face for ever */if(++TRY.bad>30){TRY.bad=0;try{TRY.lm.close()}catch(e){}try{TRY.lmA&&TRY.lmA.close()}catch(e){}TRY.lmA=null;tryAltReset();TRY.lm=TRY.loading=TRY.files=null;if(!(TRY.seg&&TRY.seg.own))TRY.seg=TRY.segSlow=TRY.segP=null;tryErr(I[L].tryErrLoad);return 0}}/* one missed search must not make the aid blink: the last face stays for TRY_HOLD ms */if(found&&tryTilted(found.lm,{width:v.videoWidth,height:v.videoHeight}))found.lm.alt=3;TRY.held=!found&&!!TRY.live&&now-TRY.lost<=TRY_HOLD;if(found){TRY.live=found;TRY.lost=now}else if(!TRY.held)TRY.live=null;return performance.now()-now}
 /* the camera plays in the <video> itself, so it stays smooth however slow the phone is; the canvas on top only holds the hearing aid */
 function tryLoop(){const cv=tryEl("tryCv"),ctx=cv.getContext("2d"),v=tryEl("tryVid");let lastT=-1,next=0,cost=0,scanAt=0,scanCost=30,lastV=0,keep=null,hp="",ht=0;const scans=[],segT=[],t00=performance.now(),run0=TRY.run;let busy=false;
@@ -3016,7 +3030,7 @@ function tryLoop(){const cv=tryEl("tryCv"),ctx=cv.getContext("2d"),v=tryEl("tryV
   if(fresh&&pose&&!TRY.held){TRY.fr++;const look=now>=scanAt&&!busy,lum=TRY.fr%12===0;
    if(look||lum||!TRY.skin){const q=tryGrab(v).canvas,S={g:q.getContext("2d"),k:mp.dw/q.width,ox:mp.ox,oy:mp.oy};
     if(look||!TRY.skin)TRY.skin=trySkin(S.g,q.width,tryPose(TRY.live.lm,TRY.live.M,p=>[p.x*q.width,p.y*q.height]),false)||TRY.skin;
-    if(lum)tryLum(S.g,raw.map(d=>({id:d.id,x:(d.x-S.ox)/S.k,y:(d.y-S.oy)/S.k,cm:d.cm/S.k})));
+    if(lum)tryLum(S.g,raw.map(d=>({id:d.id,x:(d.x-S.ox)/S.k,y:(d.y-S.oy)/S.k,cm:d.cm/S.k})),TRY.gn);
     /* fit the ear a few times a second; in between it simply follows the head */
     if(look&&!TRY.seg){TRY.ear=tryScan(S,pose,raw,TRY.skin,TRY.ear,.5);tryCovSet(TRY.ear,raw);scanAt=performance.now()+250}
     else if(look){/* this frame is kept, with the head as it was in it, until the answer is here */busy=true;const k=TRY.snap||(TRY.snap=document.createElement("canvas")),alt=TRY.live.lm.alt,skin=TRY.skin,sg=TRY.seg,ask=performance.now();if(k.width!==q.width||k.height!==q.height){k.width=q.width;k.height=q.height}const kg=k.getContext("2d",{willReadFrequently:true});kg.drawImage(q,0,0);const S2={g:kg,k:S.k,ox:S.ox,oy:S.oy};TRY.segMs=0;
@@ -3026,15 +3040,15 @@ function tryLoop(){const cv=tryEl("tryCv"),ctx=cv.getContext("2d"),v=tryEl("tryV
       if(C&&TRY.live){S2.C=C;const was=TRY.ear;TRY.ear=tryScan(S2,pose,raw,skin,was,.5);if(alt&&was&&TRY.ear)for(const id in TRY.ear){const e=TRY.ear[id],p=was[id];if((e.lost||e.conf<.6)&&p&&p.seg&&!p.lost&&p.conf>=.6&&(p.miss=(p.miss||0)+1)<3)TRY.ear[id]=p}tryCovSet(TRY.ear,raw)}
       const c=performance.now()-t;TRY.fitMs=c;scans.push(c);if(scans.length>3)scans.shift();scanCost=Math.min(...scans);/* once an ear has been measured several times from about this angle it only needs a look now and then */const calm=TRY.ear&&raw.some(d=>{const e=TRY.ear[d.id];return d.v>.2&&e&&!e.lost&&e.hist&&e.hist.length>5});scanAt=performance.now()+Math.max(sg.own?calm?450:60:200,scanCost*4,sg.own?lat*(calm?2:.5):lat*6)},()=>{busy=false})}}}
   TRY.drawn=tryDevices(ctx,cv.width,sides,{style:TRY.style,col:TRY.col,size:1,hold:TRY.hold,lum:TRY.lum,ear:TRY.ear,mirror:mir,live:1}).map(d=>({...d,x:d.x/dpr,y:d.y/dpr,cm:d.cm/dpr}));
-  const T=I[L];let h="";const sp=TRY_SP[TRY.style];
-  /* the face is lost just after a strong side view: the head turned too far */if(!pose)h=sides?TRY.hint:lastV>.8&&now-TRY.lost<4000?T.tryBack:T.tryFind;else if(pose.alt===3)h=T.tryRoll;else if(Math.max(pose.fw,14.5*raw[0].cm)<cv.width*.2)h=T.tryClose;else if(Math.max(sides[0].v,sides[1].v)<(sp.t==="b"?.1:.18))h=T.tryTurn;else if(trySegWait()&&!(TRY.live&&TRY.live.lm.alt))h=T.tryTune;else if(tryCovMsg())h=tryCovMsg();else if(TRY.style==="IIC")h=T.tryIIC;else if(TRY.style==="CIC"&&TRY.drawn.some(d=>d.none)&&!TRY.drawn.some(d=>d.alpha>=.15))h=T.tryCIC;else if(sp.t==="b"&&TRY.view==="worn"&&tryPeeking())h=T.tryBehind;else if(!TRY.fitted)h=T.tryFitHint;
+  const T=I[L];let h="";const sp=TRY_SP[TRY.style],dim=(TRY.gn||1)>TRY_DIM;
+  /* the face is lost just after a strong side view: the head turned too far */if(!pose)h=sides?TRY.hint:lastV>.8&&now-TRY.lost<4000?T.tryBack:dim?T.tryLight:T.tryFind;else if(pose.alt===3)h=T.tryRoll;else if(Math.max(pose.fw,14.5*raw[0].cm)<cv.width*.2)h=T.tryClose;else if(Math.max(sides[0].v,sides[1].v)<(sp.t==="b"?.1:.18))h=T.tryTurn;else if(dim)h=T.tryLight;else if(trySegWait()&&!(TRY.live&&TRY.live.lm.alt))h=T.tryTune;else if(tryCovMsg())h=tryCovMsg();else if(TRY.style==="IIC")h=T.tryIIC;else if(TRY.style==="CIC"&&TRY.drawn.some(d=>d.none)&&!TRY.drawn.some(d=>d.alpha>=.15))h=T.tryCIC;else if(sp.t==="b"&&TRY.view==="worn"&&tryPeeking())h=T.tryBehind;else if(!TRY.fitted)h=T.tryFitHint;
   /* a line must hold for a third of a second before it replaces the one on show, so two lines never flicker */
   if(h===TRY.hint)hp=h;else if(h!==hp){hp=h;ht=now}else if(now-ht>=350)tryHint(h)};
  cancelAnimationFrame(TRY.raf);TRY.raf=requestAnimationFrame(step)}
 function trySmall(src,m){const z=Math.min(1,m/Math.max(src.w,src.h)),q=document.createElement("canvas");q.width=Math.round(src.w*z);q.height=Math.round(src.h*z);q.getContext("2d",{willReadFrequently:true}).drawImage(src.el,0,0,q.width,q.height);return q}
 function tryScene(ctx,cw,ch,s,size,act){/* act: drawn on the visitor's screen (not for a saved picture) */const mp=tryBg(ctx,cw,ch,s.src,s.zoom&&s.ez||s.fo),pose=s.P?tryPose(s.P.lm,s.P.M,mp):null,sides=pose?trySides(pose):null;
  /* a still picture is measured once, in its own pixels, and again when the ear finder has loaded */
- if(pose&&(!s.ear||s.due)){const{S,po}=tryShotS(s);S.C=s.C;s.skin=trySkin(S.g,S.g.canvas.width,po,false);s.ear=tryScan(S,po,trySides(po),s.skin,null,1)||{};s.due=0}
+ if(pose&&(!s.ear||s.due)){const{S,po}=tryShotS(s);S.C=s.C;s.skin=trySkin(S.g,S.g.canvas.width,po,false);s.ear=tryScan(S,po,trySides(po),s.skin,null,1)||{};/* in a dark photo the usual place is too much of a guess: only an ear that was really seen gets an aid */if(s.smp.lit)for(const k in s.ear){const e=s.ear[k];if(e.lost&&e.seg)e.gone=1}s.due=0}
  tryCovSet(s.ear,sides);
  return tryDevices(ctx,cw,sides,{style:TRY.style,col:TRY.col,size,hold:TRY.hold,lum:s.lum,ear:s.ear,mirror:s.src.mirror,still:!act})}
 /* frame the photo around the ear that wears the aid: about 13 cm across. ez = null when no aid is shown */
